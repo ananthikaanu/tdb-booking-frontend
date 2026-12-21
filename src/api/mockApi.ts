@@ -1,0 +1,139 @@
+import { TZDate } from '@date-fns/tz'
+import { addDays, startOfDay } from 'date-fns'
+import { nanoid } from 'nanoid'
+import { slotStatus } from './slots'
+import { IST, istDate } from './time'
+import type { Booking, BookingRequest, Slot, Temple } from './types'
+import { INDIAN_MOBILE } from './validation'
+
+export class ApiError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'ApiError'
+  }
+}
+
+type ApiConfig = {
+  failureRate: number
+  minDelay: number
+  maxDelay: number
+}
+
+const DEFAULT_CONFIG: ApiConfig = { failureRate: 0.2, minDelay: 200, maxDelay: 1500 }
+
+const TEMPLES: Temple[] = [
+  { id: 'sabarimala', name: 'Sabarimala' },
+  { id: 'guruvayur', name: 'Guruvayur' },
+  { id: 'padmanabhaswamy', name: 'Sree Padmanabhaswamy' },
+]
+
+const SLOT_HOURS = [5, 9, 13, 17, 20]
+const SLOT_CAPACITY = 50
+const SEED_REMAINING = [0, 10, 25, 40, 50]
+const DAYS = 7
+
+let config: ApiConfig = { ...DEFAULT_CONFIG }
+let slots: Slot[] = []
+let bookings: Booking[] = []
+
+function seedSlots(now: Date): Slot[] {
+  const today = startOfDay(new TZDate(now, IST))
+  return TEMPLES.flatMap((temple) =>
+    Array.from({ length: DAYS }, (_, day) => addDays(today, day)).flatMap((day) =>
+      SLOT_HOURS.map((hour, index) => {
+        const start = new TZDate(day, IST)
+        start.setHours(hour, 0, 0, 0)
+        return {
+          id: `${temple.id}-${istDate(start)}-${hour}`,
+          templeId: temple.id,
+          date: istDate(start),
+          startTime: start.toISOString(),
+          capacity: SLOT_CAPACITY,
+          remaining: SEED_REMAINING[index],
+        }
+      }),
+    ),
+  )
+}
+
+export function configureApi(next: Partial<ApiConfig>): void {
+  config = { ...config, ...next }
+}
+
+export function resetApi(now: Date = new Date()): void {
+  config = { ...DEFAULT_CONFIG }
+  slots = seedSlots(now)
+  bookings = []
+}
+
+resetApi()
+
+function request<T>(handler: () => T): Promise<T> {
+  const { failureRate, minDelay, maxDelay } = config
+  const delay = minDelay + Math.random() * (maxDelay - minDelay)
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      if (Math.random() < failureRate) {
+        reject(new ApiError('Network error. Please try again.'))
+        return
+      }
+      try {
+        resolve(structuredClone(handler()))
+      } catch (error) {
+        reject(error)
+      }
+    }, delay)
+  })
+}
+
+export function getTemples(): Promise<Temple[]> {
+  return request(() => TEMPLES)
+}
+
+export function getSlots(templeId: string, date: string): Promise<Slot[]> {
+  return request(() => slots.filter((slot) => slot.templeId === templeId && slot.date === date))
+}
+
+export function createBooking(input: BookingRequest): Promise<Booking> {
+  return request(() => {
+    const slot = slots.find((item) => item.id === input.slotId)
+    if (!slot) throw new ApiError('Slot not found.')
+    if (!input.name.trim()) throw new ApiError('Name is required.')
+    if (!INDIAN_MOBILE.test(input.phone)) throw new ApiError('Enter a valid 10-digit mobile number.')
+    if (!Number.isInteger(input.tickets) || input.tickets < 1) throw new ApiError('Book at least 1 ticket.')
+    const status = slotStatus(slot)
+    if (status === 'started') throw new ApiError('This slot has already started.')
+    if (status === 'full') throw new ApiError('This slot is full.')
+    if (input.tickets > slot.remaining) throw new ApiError(`Only ${slot.remaining} tickets left in this slot.`)
+    slot.remaining -= input.tickets
+    const booking: Booking = {
+      id: nanoid(10),
+      slotId: slot.id,
+      templeId: slot.templeId,
+      name: input.name.trim(),
+      phone: input.phone,
+      tickets: input.tickets,
+      status: 'confirmed',
+      createdAt: new Date().toISOString(),
+    }
+    bookings.push(booking)
+    return booking
+  })
+}
+
+export function getBookings(phone: string): Promise<Booking[]> {
+  return request(() => bookings.filter((booking) => booking.phone === phone))
+}
+
+export function cancelBooking(bookingId: string): Promise<Booking> {
+  return request(() => {
+    const booking = bookings.find((item) => item.id === bookingId)
+    if (!booking) throw new ApiError('Booking not found.')
+    if (booking.status === 'cancelled') throw new ApiError('Booking is already cancelled.')
+    const slot = slots.find((item) => item.id === booking.slotId)
+    if (slot && slotStatus(slot) === 'started') throw new ApiError('This slot has already started and cannot be cancelled.')
+    booking.status = 'cancelled'
+    if (slot) slot.remaining += booking.tickets
+    return booking
+  })
+}
