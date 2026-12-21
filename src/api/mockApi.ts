@@ -6,10 +6,29 @@ import { IST, istDate } from './time'
 import type { Booking, BookingDetails, BookingRequest, Slot, Temple } from './types'
 import { INDIAN_MOBILE } from './validation'
 
+export type ApiErrorCode =
+  | 'network'
+  | 'slotNotFound'
+  | 'nameRequired'
+  | 'phoneInvalid'
+  | 'ticketsMin'
+  | 'slotStarted'
+  | 'slotFull'
+  | 'ticketsLeft'
+  | 'keyReused'
+  | 'bookingNotFound'
+  | 'alreadyCancelled'
+  | 'cancelStarted'
+
 export class ApiError extends Error {
-  constructor(message: string) {
+  code: ApiErrorCode
+  params: Record<string, number>
+
+  constructor(code: ApiErrorCode, message: string, params: Record<string, number> = {}) {
     super(message)
     this.name = 'ApiError'
+    this.code = code
+    this.params = params
   }
 }
 
@@ -95,13 +114,13 @@ function request<T>(handler: () => T, signal?: AbortSignal): Promise<T> {
     const timer = setTimeout(() => {
       signal?.removeEventListener('abort', onAbort)
       if (Math.random() < failureRate) {
-        reject(new ApiError('Network error. Please try again.'))
+        reject(new ApiError('network', 'Network error. Please try again.'))
         return
       }
       try {
         const result = structuredClone(handler())
         if (Math.random() < responseLossRate) {
-          reject(new ApiError('Network error. Please try again.'))
+          reject(new ApiError('network', 'Network error. Please try again.'))
           return
         }
         resolve(result)
@@ -124,17 +143,17 @@ export function createBooking(input: BookingRequest, { idempotencyKey }: CreateB
   return request(() => {
     const request = JSON.stringify([input.slotId, input.name, input.phone, input.tickets])
     const existing = idempotencyKey ? bookingsByKey.get(idempotencyKey) : undefined
-    if (existing && existing.request !== request) throw new ApiError('This booking key was already used for a different booking.')
+    if (existing && existing.request !== request) throw new ApiError('keyReused', 'This booking key was already used for a different booking.')
     if (existing) return existing.booking
     const slot = slots.find((item) => item.id === input.slotId)
-    if (!slot) throw new ApiError('Slot not found.')
-    if (!input.name.trim()) throw new ApiError('Name is required.')
-    if (!INDIAN_MOBILE.test(input.phone)) throw new ApiError('Enter a valid 10-digit mobile number.')
-    if (!Number.isInteger(input.tickets) || input.tickets < 1) throw new ApiError('Book at least 1 ticket.')
+    if (!slot) throw new ApiError('slotNotFound', 'Slot not found.')
+    if (!input.name.trim()) throw new ApiError('nameRequired', 'Name is required.')
+    if (!INDIAN_MOBILE.test(input.phone)) throw new ApiError('phoneInvalid', 'Enter a valid 10-digit mobile number.')
+    if (!Number.isInteger(input.tickets) || input.tickets < 1) throw new ApiError('ticketsMin', 'Book at least 1 ticket.')
     const status = slotStatus(slot)
-    if (status === 'started') throw new ApiError('This slot has already started.')
-    if (status === 'full') throw new ApiError('This slot is full.')
-    if (input.tickets > slot.remaining) throw new ApiError(`Only ${slot.remaining} tickets left in this slot.`)
+    if (status === 'started') throw new ApiError('slotStarted', 'This slot has already started.')
+    if (status === 'full') throw new ApiError('slotFull', 'This slot is full.')
+    if (input.tickets > slot.remaining) throw new ApiError('ticketsLeft', `Only ${slot.remaining} tickets left in this slot.`, { remaining: slot.remaining })
     slot.remaining -= input.tickets
     const booking: Booking = {
       id: nanoid(10),
@@ -170,10 +189,10 @@ export function getBookings(phone: string): Promise<BookingDetails[]> {
 export function cancelBooking(bookingId: string): Promise<BookingDetails> {
   return request(() => {
     const booking = bookings.find((item) => item.id === bookingId)
-    if (!booking) throw new ApiError('Booking not found.')
-    if (booking.status === 'cancelled') throw new ApiError('Booking is already cancelled.')
+    if (!booking) throw new ApiError('bookingNotFound', 'Booking not found.')
+    if (booking.status === 'cancelled') throw new ApiError('alreadyCancelled', 'Booking is already cancelled.')
     const slot = slots.find((item) => item.id === booking.slotId)
-    if (slot && slotStatus(slot) === 'started') throw new ApiError('This slot has already started and cannot be cancelled.')
+    if (slot && slotStatus(slot) === 'started') throw new ApiError('cancelStarted', 'This slot has already started and cannot be cancelled.')
     booking.status = 'cancelled'
     if (slot) slot.remaining += booking.tickets
     return withDetails(booking)
