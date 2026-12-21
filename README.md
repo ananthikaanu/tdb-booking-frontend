@@ -14,6 +14,10 @@ Darshan slot booking frontend for Travancore Devaswom Board temples.
 - Safe submit: Book is disabled while a booking is in flight and a second tap in the same tick is ignored, so a double tap creates one booking
 - A failed booking keeps what the devotee typed and shows an error; Book retries with the same idempotency key
 - Idempotent bookings: each attempt sends a client-generated `nanoid` key; the server returns the original booking for a repeated key without taking tickets again
+- My bookings page (`/bookings`): enter a mobile number to see bookings with temple, date, start time (IST), tickets and status
+- Cancel after an inline confirmation; the booking shows as cancelled at once and rolls back with an error if the API fails
+- Bookings whose slot has started have no cancel action and explain why
+- All dates and times are shown in IST (Asia/Kolkata) whatever the device time zone
 - In-memory mock API (`src/api/mockApi.ts`) with 200–1500 ms latency, a configurable 20% failure rate before the write (`failureRate`) and a 5% lost-response rate after the write (`responseLossRate`)
 
 ## Stack
