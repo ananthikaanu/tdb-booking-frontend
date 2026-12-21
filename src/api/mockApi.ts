@@ -3,7 +3,7 @@ import { addDays, startOfDay } from 'date-fns'
 import { nanoid } from 'nanoid'
 import { slotStatus } from './slots'
 import { IST, istDate } from './time'
-import type { Booking, BookingRequest, Slot, Temple } from './types'
+import type { Booking, BookingDetails, BookingRequest, Slot, Temple } from './types'
 import { INDIAN_MOBILE } from './validation'
 
 export class ApiError extends Error {
@@ -152,11 +152,22 @@ export function createBooking(input: BookingRequest, { idempotencyKey }: CreateB
   })
 }
 
-export function getBookings(phone: string): Promise<Booking[]> {
-  return request(() => bookings.filter((booking) => booking.phone === phone))
+function withDetails(booking: Booking): BookingDetails {
+  const slot = slots.find((item) => item.id === booking.slotId)
+  const temple = TEMPLES.find((item) => item.id === booking.templeId)
+  return { ...booking, templeName: temple?.name ?? booking.templeId, date: slot?.date ?? '', startTime: slot?.startTime ?? '' }
 }
 
-export function cancelBooking(bookingId: string): Promise<Booking> {
+export function getBookings(phone: string): Promise<BookingDetails[]> {
+  return request(() =>
+    bookings
+      .filter((booking) => booking.phone === phone)
+      .map(withDetails)
+      .sort((a, b) => a.startTime.localeCompare(b.startTime)),
+  )
+}
+
+export function cancelBooking(bookingId: string): Promise<BookingDetails> {
   return request(() => {
     const booking = bookings.find((item) => item.id === bookingId)
     if (!booking) throw new ApiError('Booking not found.')
@@ -165,6 +176,6 @@ export function cancelBooking(bookingId: string): Promise<Booking> {
     if (slot && slotStatus(slot) === 'started') throw new ApiError('This slot has already started and cannot be cancelled.')
     booking.status = 'cancelled'
     if (slot) slot.remaining += booking.tickets
-    return booking
+    return withDetails(booking)
   })
 }

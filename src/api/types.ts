@@ -25,6 +25,12 @@ export type Booking = {
   createdAt: string
 }
 
+export type BookingDetails = Booking & {
+  templeName: string
+  date: string
+  startTime: string
+}
+
 export type BookingRequest = {
   slotId: string
   name: string

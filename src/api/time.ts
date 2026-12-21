@@ -14,3 +14,7 @@ export function istDateOffset(days: number, from: Date = new Date()): string {
 export function formatIstTime(iso: string): string {
   return format(new TZDate(iso, IST), 'hh:mm a')
 }
+
+export function formatIstDate(iso: string): string {
+  return format(new TZDate(iso, IST), 'EEE, d MMM yyyy')
+}
