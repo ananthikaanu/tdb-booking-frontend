@@ -40,6 +40,13 @@ describe('mockApi', () => {
     expect(await getBookings('9876543210')).toHaveLength(1)
   })
 
+  it('returns bookings with the temple name and slot start time', async () => {
+    const slot = (await getSlots('guruvayur', tomorrow())).find((item) => item.remaining === 10)!
+    await createBooking({ slotId: slot.id, name: 'Anu', phone: '9876543210', tickets: 2 })
+    const [booking] = await getBookings('9876543210')
+    expect(booking).toMatchObject({ templeName: 'Guruvayur', date: slot.date, startTime: slot.startTime, tickets: 2 })
+  })
+
   it('rejects bookings over the remaining count or in a full slot', async () => {
     const slots = await getSlots('guruvayur', tomorrow())
     const open = slots.find((item) => item.remaining === 10)!
