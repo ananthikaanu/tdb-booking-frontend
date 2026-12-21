@@ -33,7 +33,7 @@ async function fillForm(user: ReturnType<typeof userEvent.setup>, tickets: strin
 beforeEach(() => {
   resetApi()
   vi.mocked(getSlots).mockImplementation(realGetSlots)
-  configureApi({ failureRate: 0, minDelay: 0, maxDelay: 0 })
+  configureApi({ failureRate: 0, responseLossRate: 0, minDelay: 0, maxDelay: 0 })
 })
 
 describe('BookingPage', () => {

@@ -15,11 +15,16 @@ export class ApiError extends Error {
 
 type ApiConfig = {
   failureRate: number
+  responseLossRate: number
   minDelay: number
   maxDelay: number
 }
 
-const DEFAULT_CONFIG: ApiConfig = { failureRate: 0.2, minDelay: 200, maxDelay: 1500 }
+export type CreateBookingOptions = {
+  idempotencyKey?: string
+}
+
+const DEFAULT_CONFIG: ApiConfig = { failureRate: 0.2, responseLossRate: 0.05, minDelay: 200, maxDelay: 1500 }
 
 const TEMPLES: Temple[] = [
   { id: 'sabarimala', name: 'Sabarimala' },
@@ -35,6 +40,7 @@ const DAYS = 7
 let config: ApiConfig = { ...DEFAULT_CONFIG }
 let slots: Slot[] = []
 let bookings: Booking[] = []
+let bookingsByKey = new Map<string, Booking>()
 
 function seedSlots(now: Date): Slot[] {
   const today = startOfDay(new TZDate(now, IST))
@@ -64,6 +70,7 @@ export function resetApi(now: Date = new Date()): void {
   config = { ...DEFAULT_CONFIG }
   slots = seedSlots(now)
   bookings = []
+  bookingsByKey = new Map()
 }
 
 resetApi()
@@ -73,7 +80,7 @@ function abortError(): DOMException {
 }
 
 function request<T>(handler: () => T, signal?: AbortSignal): Promise<T> {
-  const { failureRate, minDelay, maxDelay } = config
+  const { failureRate, responseLossRate, minDelay, maxDelay } = config
   const delay = minDelay + Math.random() * (maxDelay - minDelay)
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
@@ -92,7 +99,12 @@ function request<T>(handler: () => T, signal?: AbortSignal): Promise<T> {
         return
       }
       try {
-        resolve(structuredClone(handler()))
+        const result = structuredClone(handler())
+        if (Math.random() < responseLossRate) {
+          reject(new ApiError('Network error. Please try again.'))
+          return
+        }
+        resolve(result)
       } catch (error) {
         reject(error)
       }
@@ -108,8 +120,10 @@ export function getSlots(templeId: string, date: string, signal?: AbortSignal): 
   return request(() => slots.filter((slot) => slot.templeId === templeId && slot.date === date), signal)
 }
 
-export function createBooking(input: BookingRequest): Promise<Booking> {
+export function createBooking(input: BookingRequest, { idempotencyKey }: CreateBookingOptions = {}): Promise<Booking> {
   return request(() => {
+    const existing = idempotencyKey ? bookingsByKey.get(idempotencyKey) : undefined
+    if (existing) return existing
     const slot = slots.find((item) => item.id === input.slotId)
     if (!slot) throw new ApiError('Slot not found.')
     if (!input.name.trim()) throw new ApiError('Name is required.')
@@ -131,6 +145,7 @@ export function createBooking(input: BookingRequest): Promise<Booking> {
       createdAt: new Date().toISOString(),
     }
     bookings.push(booking)
+    if (idempotencyKey) bookingsByKey.set(idempotencyKey, booking)
     return booking
   })
 }
