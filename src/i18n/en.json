@@ -5,6 +5,34 @@
   "language": {
     "label": "Language"
   },
+  "nav": {
+    "label": "Main",
+    "book": "Book",
+    "myBookings": "My bookings"
+  },
+  "myBookings": {
+    "heading": "My bookings",
+    "phone": "Mobile number",
+    "show": "Show bookings",
+    "loading": "Loading bookings…",
+    "error": "Could not load your bookings.",
+    "empty": "No bookings for this number.",
+    "cancelError": "Could not cancel the booking: {{reason}} It is still confirmed.",
+    "cancelled": "Booking cancelled."
+  },
+  "bookingCard": {
+    "cancelled": "Cancelled",
+    "confirmed": "Confirmed",
+    "date": "Date",
+    "startTime": "Start time",
+    "tickets": "Tickets",
+    "started": "This slot has already started, so it can't be cancelled.",
+    "cancel": "Cancel booking",
+    "confirmLabel": "Confirm cancellation",
+    "confirmQuestion": "Cancel this booking?",
+    "confirm": "Yes, cancel",
+    "keep": "Keep booking"
+  },
   "common": {
     "retry": "Retry"
   },

@@ -25,6 +25,9 @@ export function formatIstDay(date: string, language: string = 'en'): string {
   return format(new TZDate(noon, IST), 'EEEE, d MMMM yyyy', { locale: enIN })
 }
 
-export function formatIstDate(iso: string): string {
-  return format(new TZDate(iso, IST), 'EEE, d MMM yyyy')
+export function formatIstDate(iso: string, language: string = 'en'): string {
+  if (language === 'ml') {
+    return new Intl.DateTimeFormat('ml-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: IST }).format(new Date(iso))
+  }
+  return format(new TZDate(iso, IST), 'EEE, d MMM yyyy', { locale: enIN })
 }
