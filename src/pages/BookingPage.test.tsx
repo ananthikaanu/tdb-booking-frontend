@@ -148,4 +148,12 @@ describe('BookingPage', () => {
     expect(screen.getByLabelText('Temple')).toHaveValue('sabarimala')
     expect(router.state.location.search).toContain('temple=sabarimala')
   })
+
+  it('does not push a history entry when the date input is cleared', async () => {
+    const date = istDateOffset(1)
+    const { router } = renderWithClient(<BookingPage />, { route: `/?temple=sabarimala&date=${date}` })
+    fireEvent.change(await screen.findByLabelText('Date'), { target: { value: '' } })
+    expect(router.state.historyAction).toBe('POP')
+    expect(router.state.location.search).toBe(`?temple=sabarimala&date=${date}`)
+  })
 })

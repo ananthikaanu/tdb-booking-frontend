@@ -22,8 +22,10 @@ export function useBookingFilters() {
   const templeId = temples.data?.some((temple) => temple.id === requestedTemple) ? requestedTemple : ''
   const date = isBookableDate(requestedDate) ? requestedDate : istDate()
 
-  const setFilters = (nextTempleId: string, nextDate: string) =>
+  const setFilters = (nextTempleId: string, nextDate: string) => {
+    if (!isBookableDate(nextDate)) return
     setParams(nextTempleId ? { temple: nextTempleId, date: nextDate } : { date: nextDate })
+  }
 
   return { templeId, date, setFilters }
 }
