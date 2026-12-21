@@ -1,40 +1,43 @@
 import { useState } from 'react'
 import { useSlots } from '../api/queries'
 import { slotStatus } from '../api/slots'
-import { formatIstTime, istDate } from '../api/time'
+import { formatIstTime } from '../api/time'
 import type { Booking } from '../api/types'
 import { BookingForm } from '../components/BookingForm'
 import { ErrorState } from '../components/ErrorState'
 import { SlotList } from '../components/SlotList'
 import { TempleDatePicker } from '../components/TempleDatePicker'
+import { useBookingFilters } from './useBookingFilters'
 
 export function BookingPage() {
-  const [templeId, setTempleId] = useState('')
-  const [date, setDate] = useState(istDate)
-  const [selectedSlotId, setSelectedSlotId] = useState('')
-  const [lastBooking, setLastBooking] = useState<Booking | null>(null)
-  const slots = useSlots(templeId, date)
-  const selectedSlot = slots.data?.find((slot) => slot.id === selectedSlotId)
-
-  const changeSelection = (nextTempleId: string, nextDate: string) => {
-    setTempleId(nextTempleId)
-    setDate(nextDate)
-    setSelectedSlotId('')
-    setLastBooking(null)
-  }
+  const { templeId, date, setFilters } = useBookingFilters()
 
   return (
     <section className="grid gap-6">
       <TempleDatePicker
         templeId={templeId}
         date={date}
-        onTempleChange={(next) => changeSelection(next, date)}
-        onDateChange={(next) => changeSelection(templeId, next)}
+        onTempleChange={(next) => setFilters(next, date)}
+        onDateChange={(next) => setFilters(templeId, next)}
       />
-
-      {!templeId ? (
+      {templeId ? (
+        <SlotBooking key={`${templeId}:${date}`} templeId={templeId} date={date} />
+      ) : (
         <p>Select a temple to see darshan slots.</p>
-      ) : slots.isPending ? (
+      )}
+    </section>
+  )
+}
+
+function SlotBooking({ templeId, date }: { templeId: string; date: string }) {
+  const [selectedSlotId, setSelectedSlotId] = useState('')
+  const [lastBooking, setLastBooking] = useState<Booking | null>(null)
+  const slots = useSlots(templeId, date)
+  const selectedSlot = slots.data?.find((slot) => slot.id === selectedSlotId)
+
+  return (
+    <>
+      {slots.isPending ? (
         <p role="status">Loading slots…</p>
       ) : slots.isError ? (
         <ErrorState message="Could not load slots." onRetry={() => slots.refetch()} />
@@ -61,6 +64,6 @@ export function BookingPage() {
           <BookingForm key={selectedSlot.id} slot={selectedSlot} onBooked={setLastBooking} />
         </div>
       )}
-    </section>
+    </>
   )
 }
