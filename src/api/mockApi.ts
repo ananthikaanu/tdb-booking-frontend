@@ -40,7 +40,7 @@ const DAYS = 7
 let config: ApiConfig = { ...DEFAULT_CONFIG }
 let slots: Slot[] = []
 let bookings: Booking[] = []
-let bookingsByKey = new Map<string, Booking>()
+let bookingsByKey = new Map<string, { request: string; booking: Booking }>()
 
 function seedSlots(now: Date): Slot[] {
   const today = startOfDay(new TZDate(now, IST))
@@ -122,8 +122,10 @@ export function getSlots(templeId: string, date: string, signal?: AbortSignal): 
 
 export function createBooking(input: BookingRequest, { idempotencyKey }: CreateBookingOptions = {}): Promise<Booking> {
   return request(() => {
+    const request = JSON.stringify([input.slotId, input.name, input.phone, input.tickets])
     const existing = idempotencyKey ? bookingsByKey.get(idempotencyKey) : undefined
-    if (existing) return existing
+    if (existing && existing.request !== request) throw new ApiError('This booking key was already used for a different booking.')
+    if (existing) return existing.booking
     const slot = slots.find((item) => item.id === input.slotId)
     if (!slot) throw new ApiError('Slot not found.')
     if (!input.name.trim()) throw new ApiError('Name is required.')
@@ -145,7 +147,7 @@ export function createBooking(input: BookingRequest, { idempotencyKey }: CreateB
       createdAt: new Date().toISOString(),
     }
     bookings.push(booking)
-    if (idempotencyKey) bookingsByKey.set(idempotencyKey, booking)
+    if (idempotencyKey) bookingsByKey.set(idempotencyKey, { request, booking })
     return booking
   })
 }

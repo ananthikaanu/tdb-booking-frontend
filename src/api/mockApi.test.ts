@@ -86,6 +86,16 @@ describe('mockApi', () => {
     expect(await getBookings('9876543210')).toHaveLength(2)
   })
 
+  it('rejects a repeated idempotency key with a different request', async () => {
+    const slot = (await getSlots('guruvayur', tomorrow())).find((item) => item.remaining === 10)!
+    const request = { slotId: slot.id, name: 'Anu', phone: '9876543210', tickets: 3 }
+    await createBooking(request, { idempotencyKey: 'key-1' })
+    await expect(createBooking({ ...request, tickets: 4 }, { idempotencyKey: 'key-1' })).rejects.toThrow(
+      'already used for a different booking',
+    )
+    expect((await getSlots('guruvayur', tomorrow())).find((item) => item.id === slot.id)?.remaining).toBe(7)
+  })
+
   it('rejects getSlots with an AbortError when its signal is aborted', async () => {
     configureApi({ minDelay: 1000, maxDelay: 1000 })
     const controller = new AbortController()
