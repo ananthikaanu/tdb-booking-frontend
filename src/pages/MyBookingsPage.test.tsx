@@ -98,21 +98,22 @@ describe('MyBookingsPage', () => {
     const user = await showBookings([booking({})])
     const card = await cancelFirst(user)
     expect(within(card).getByText('Cancelled')).toBeInTheDocument()
-    pending.reject(new ApiError('Network error. Please try again.'))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not cancel the booking: Network error. Please try again.')
+    pending.reject(new ApiError('network', 'Network error. Please try again.'))
+    expect(await screen.findByText(/Could not cancel the booking/)).toHaveTextContent('Could not cancel the booking: Network error. Please try again.')
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not cancel the booking')
     expect(within(card).getByText('Confirmed')).toBeInTheDocument()
     expect(within(card).getByRole('button', { name: 'Cancel booking' })).toBeEnabled()
   })
 
   it('clears a failed cancel error when another number is looked up', async () => {
-    vi.mocked(cancelBooking).mockRejectedValue(new ApiError('Network error. Please try again.'))
+    vi.mocked(cancelBooking).mockRejectedValue(new ApiError('network', 'Network error. Please try again.'))
     const user = await showBookings([booking({})])
     await cancelFirst(user)
-    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(await screen.findByText(/Could not cancel the booking/)).toBeInTheDocument()
     await user.clear(screen.getByLabelText('Mobile number'))
     await user.type(screen.getByLabelText('Mobile number'), '9123456789')
     await user.click(screen.getByRole('button', { name: 'Show bookings' }))
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('alert')).toBeEmptyDOMElement()
   })
 
   it('has no cancel action for a started slot and says why', async () => {

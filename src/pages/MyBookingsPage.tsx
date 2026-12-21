@@ -1,17 +1,22 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import { useBookings, useCancelBooking } from '../api/queries'
 import { INDIAN_MOBILE } from '../api/validation'
 import { BookingCard } from '../components/BookingCard'
 import { ErrorState } from '../components/ErrorState'
+import { translateError } from '../i18n/errors'
 
 const phoneSchema = z.object({
-  phone: z.string().trim().regex(INDIAN_MOBILE, 'Enter a 10-digit Indian mobile number'),
+  phone: z.string().trim().regex(INDIAN_MOBILE, 'validation.phoneInvalid'),
 })
 
+const FOCUS = 'focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 focus-visible:outline-none'
+
 export function MyBookingsPage() {
+  const { t } = useTranslation()
   const [phone, setPhone] = useState('')
   const bookings = useBookings(phone)
   const cancel = useCancelBooking(phone)
@@ -28,39 +33,41 @@ export function MyBookingsPage() {
 
   return (
     <section className="grid gap-4">
-      <h2 className="text-xl font-semibold">My bookings</h2>
+      <h2 className="text-xl font-semibold">{t('myBookings.heading')}</h2>
       <form onSubmit={handleSubmit(showBookings)} noValidate className="flex flex-wrap items-end gap-3">
         <div className="grid gap-1">
           <label htmlFor="lookup-phone" className="font-medium">
-            Mobile number
+            {t('myBookings.phone')}
           </label>
           <input
             {...register('phone')}
             id="lookup-phone"
             type="tel"
             inputMode="numeric"
+            autoComplete="tel-national"
             aria-invalid={Boolean(errors.phone)}
             aria-describedby={errors.phone ? 'lookup-phone-error' : undefined}
-            className="rounded border border-gray-300 p-2"
+            className={`rounded border border-gray-300 p-2 ${FOCUS}`}
           />
           {errors.phone && (
             <span id="lookup-phone-error" className="text-sm text-red-700">
-              {errors.phone.message}
+              {t(errors.phone.message ?? '')}
             </span>
           )}
         </div>
-        <button type="submit" className="rounded bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800">
-          Show bookings
+        <button type="submit" className={`rounded bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 ${FOCUS}`}>
+          {t('myBookings.show')}
         </button>
       </form>
-      {cancel.isError && (
-        <p role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-red-800">
-          Could not cancel the booking: {cancel.error.message} It is still confirmed.
-        </p>
-      )}
-      {bookings.isLoading && <p role="status">Loading bookings…</p>}
-      {bookings.isError && <ErrorState message="Could not load your bookings." onRetry={() => bookings.refetch()} />}
-      {bookings.data?.length === 0 && <p>No bookings for this number.</p>}
+      <div role="alert">
+        {cancel.isError && <p className="rounded border border-red-300 bg-red-50 p-3 text-red-800">{t('myBookings.cancelError', { reason: translateError(t, cancel.error) })}</p>}
+      </div>
+      <div role="status">
+        {cancel.isSuccess && <p className="rounded border border-green-300 bg-green-50 p-3 text-green-800">{t('myBookings.cancelled')}</p>}
+      </div>
+      {bookings.isLoading && <p>{t('myBookings.loading')}</p>}
+      {bookings.isError && <ErrorState message={t('myBookings.error')} onRetry={() => bookings.refetch()} />}
+      {bookings.data?.length === 0 && <p>{t('myBookings.empty')}</p>}
       {bookings.data && bookings.data.length > 0 && (
         <ul className="grid gap-3">
           {bookings.data.map((booking) => (

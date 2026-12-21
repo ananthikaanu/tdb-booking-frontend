@@ -1,0 +1,90 @@
+{
+  "app": {
+    "title": "TDB Darshan Booking"
+  },
+  "language": {
+    "label": "Language"
+  },
+  "nav": {
+    "label": "Main",
+    "book": "Book",
+    "myBookings": "My bookings"
+  },
+  "myBookings": {
+    "heading": "My bookings",
+    "phone": "Mobile number",
+    "show": "Show bookings",
+    "loading": "Loading bookings…",
+    "error": "Could not load your bookings.",
+    "empty": "No bookings for this number.",
+    "cancelError": "Could not cancel the booking: {{reason}} It is still confirmed.",
+    "cancelled": "Booking cancelled."
+  },
+  "bookingCard": {
+    "cancelled": "Cancelled",
+    "confirmed": "Confirmed",
+    "date": "Date",
+    "startTime": "Start time",
+    "tickets": "Tickets",
+    "started": "This slot has already started, so it can't be cancelled.",
+    "cancel": "Cancel booking",
+    "confirmLabel": "Confirm cancellation",
+    "confirmQuestion": "Cancel this booking?",
+    "confirm": "Yes, cancel",
+    "keep": "Keep booking"
+  },
+  "common": {
+    "retry": "Retry"
+  },
+  "picker": {
+    "loadingTemples": "Loading temples…",
+    "templesError": "Could not load temples.",
+    "temple": "Temple",
+    "selectTemple": "Select a temple",
+    "date": "Date"
+  },
+  "slots": {
+    "loading": "Loading slots…",
+    "error": "Could not load slots.",
+    "empty": "No slots available for this date.",
+    "selectTemple": "Select a temple to see darshan slots.",
+    "heading": "Darshan slots for {{date}}",
+    "time": "{{time}} IST",
+    "remaining": "{{remaining}} of {{capacity}} left",
+    "full": "Full",
+    "started": "Started"
+  },
+  "booking": {
+    "heading": "Book the {{time}} IST slot",
+    "name": "Name",
+    "phone": "Phone",
+    "tickets": "Tickets",
+    "submit": "Book",
+    "submitting": "Booking…",
+    "success_one": "Booked {{count}} ticket. Booking ID: {{id}}",
+    "success_other": "Booked {{count}} tickets. Booking ID: {{id}}"
+  },
+  "validation": {
+    "nameRequired": "Name is required",
+    "phoneInvalid": "Enter a 10-digit Indian mobile number",
+    "ticketsRequired": "Enter the number of tickets",
+    "ticketsWhole": "Tickets must be a whole number",
+    "ticketsMin": "Book at least 1 ticket",
+    "ticketsMax": "Only {{remaining}} tickets left in this slot"
+  },
+  "errors": {
+    "network": "Network error. Please try again.",
+    "slotNotFound": "Slot not found.",
+    "nameRequired": "Name is required.",
+    "phoneInvalid": "Enter a valid 10-digit mobile number.",
+    "ticketsMin": "Book at least 1 ticket.",
+    "slotStarted": "This slot has already started.",
+    "slotFull": "This slot is full.",
+    "ticketsLeft": "Only {{remaining}} tickets left in this slot.",
+    "keyReused": "This booking key was already used for a different booking.",
+    "bookingNotFound": "Booking not found.",
+    "alreadyCancelled": "Booking is already cancelled.",
+    "cancelStarted": "This slot has already started and cannot be cancelled.",
+    "unknown": "Something went wrong. Please try again."
+  }
+}
