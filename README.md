@@ -11,7 +11,10 @@ Darshan slot booking frontend for Travancore Devaswom Board temples.
 - Unknown temples and dates outside the 7-day window in a link are ignored
 - Switching selection cancels the previous slot request; a late response never replaces the current slots
 - Loading, empty and error states with retry
-- In-memory mock API (`src/api/mockApi.ts`) with 200–1500 ms latency and a configurable 20% failure rate
+- Safe submit: Book is disabled while a booking is in flight and a second tap in the same tick is ignored, so a double tap creates one booking
+- A failed booking keeps what the devotee typed and shows an error; Book retries with the same idempotency key
+- Idempotent bookings: each attempt sends a client-generated `nanoid` key; the server returns the original booking for a repeated key without taking tickets again
+- In-memory mock API (`src/api/mockApi.ts`) with 200–1500 ms latency, a configurable 20% failure rate before the write (`failureRate`) and a 5% lost-response rate after the write (`responseLossRate`)
 
 ## Stack
 
@@ -44,6 +47,6 @@ npm run build
 
 - P1: [Slot list and booking form](https://github.com/ananthikaanu/tdb-booking-frontend/pull/6)
 - P2: [Shareable filters](https://github.com/ananthikaanu/tdb-booking-frontend/pull/7)
-- P3: _pending_
+- P3: [Safe submit](https://github.com/ananthikaanu/tdb-booking-frontend/pull/8)
 - P4: _pending_
 - P5: _pending_

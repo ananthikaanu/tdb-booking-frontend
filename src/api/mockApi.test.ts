@@ -5,7 +5,7 @@ const tomorrow = () => istDateOffset(1)
 
 beforeEach(() => {
   resetApi()
-  configureApi({ failureRate: 0, minDelay: 0, maxDelay: 0 })
+  configureApi({ failureRate: 0, responseLossRate: 0, minDelay: 0, maxDelay: 0 })
 })
 
 describe('mockApi', () => {
@@ -22,7 +22,7 @@ describe('mockApi', () => {
   it('seeds full slots and slots that have already started', async () => {
     const yesterdayNow = new Date(Date.now() - 24 * 60 * 60 * 1000)
     resetApi(yesterdayNow)
-    configureApi({ failureRate: 0, minDelay: 0, maxDelay: 0 })
+    configureApi({ failureRate: 0, responseLossRate: 0, minDelay: 0, maxDelay: 0 })
     const slots = await getSlots('sabarimala', istDate(yesterdayNow))
     await expect(createBooking({ slotId: slots[4].id, name: 'Anu', phone: '9876543210', tickets: 1 })).rejects.toThrow(
       'already started',
@@ -62,6 +62,38 @@ describe('mockApi', () => {
   it('fails calls at the configured rate', async () => {
     configureApi({ failureRate: 1 })
     await expect(getTemples()).rejects.toThrow('Network error')
+  })
+
+  it('applies the write but loses the response at the configured response loss rate', async () => {
+    const slot = (await getSlots('guruvayur', tomorrow())).find((item) => item.remaining === 10)!
+    configureApi({ responseLossRate: 1 })
+    await expect(
+      createBooking({ slotId: slot.id, name: 'Anu', phone: '9876543210', tickets: 3 }, { idempotencyKey: 'key-1' }),
+    ).rejects.toThrow('Network error')
+    configureApi({ responseLossRate: 0 })
+    expect(await getBookings('9876543210')).toHaveLength(1)
+  })
+
+  it('returns the original booking for a repeated idempotency key without booking again', async () => {
+    const slot = (await getSlots('guruvayur', tomorrow())).find((item) => item.remaining === 10)!
+    const request = { slotId: slot.id, name: 'Anu', phone: '9876543210', tickets: 3 }
+    const first = await createBooking(request, { idempotencyKey: 'key-1' })
+    const repeat = await createBooking(request, { idempotencyKey: 'key-1' })
+    expect(repeat).toEqual(first)
+    expect(await getBookings('9876543210')).toHaveLength(1)
+    expect((await getSlots('guruvayur', tomorrow())).find((item) => item.id === slot.id)?.remaining).toBe(7)
+    await createBooking(request, { idempotencyKey: 'key-2' })
+    expect(await getBookings('9876543210')).toHaveLength(2)
+  })
+
+  it('rejects a repeated idempotency key with a different request', async () => {
+    const slot = (await getSlots('guruvayur', tomorrow())).find((item) => item.remaining === 10)!
+    const request = { slotId: slot.id, name: 'Anu', phone: '9876543210', tickets: 3 }
+    await createBooking(request, { idempotencyKey: 'key-1' })
+    await expect(createBooking({ ...request, tickets: 4 }, { idempotencyKey: 'key-1' })).rejects.toThrow(
+      'already used for a different booking',
+    )
+    expect((await getSlots('guruvayur', tomorrow())).find((item) => item.id === slot.id)?.remaining).toBe(7)
   })
 
   it('rejects getSlots with an AbortError when its signal is aborted', async () => {

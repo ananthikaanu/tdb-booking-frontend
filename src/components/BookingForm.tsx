@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMemo } from 'react'
+import { nanoid } from 'nanoid'
+import { useMemo, useRef, type FormEvent } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { useCreateBooking } from '../api/queries'
@@ -30,20 +31,35 @@ export function BookingForm({ slot, onBooked }: Props) {
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(schema), defaultValues: { name: '', phone: '', tickets: 1 } })
+  const submitting = useRef(false)
+  const attempt = useRef<{ key: string; payload: string } | null>(null)
 
-  const onSubmit = handleSubmit((values) =>
-    booking.mutate(
-      { slotId: slot.id, ...values },
-      {
-        onSuccess: (created) => {
-          reset()
-          onBooked(created)
-        },
-      },
-    ),
-  )
+  const bookSlot = async (values: z.output<typeof schema>) => {
+    const request = { slotId: slot.id, ...values }
+    const payload = JSON.stringify(request)
+    if (attempt.current?.payload !== payload) attempt.current = { key: nanoid(), payload }
+    try {
+      const created = await booking.mutateAsync({ request, idempotencyKey: attempt.current.key })
+      attempt.current = null
+      reset()
+      onBooked(created)
+    } catch {
+      return
+    }
+  }
+
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (submitting.current) return
+    submitting.current = true
+    try {
+      await handleSubmit(bookSlot)(event)
+    } finally {
+      submitting.current = false
+    }
+  }
 
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-3">
@@ -82,7 +98,7 @@ export function BookingForm({ slot, onBooked }: Props) {
       )}
       <button
         type="submit"
-        disabled={booking.isPending}
+        disabled={isSubmitting || booking.isPending}
         className="rounded bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 disabled:opacity-50"
       >
         {booking.isPending ? 'Booking…' : 'Book'}

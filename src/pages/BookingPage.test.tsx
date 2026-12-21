@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { configureApi, createBooking, getSlots, resetApi } from '../api/mockApi'
+import { configureApi, createBooking, getBookings, getSlots, resetApi } from '../api/mockApi'
 import { istDate, istDateOffset } from '../api/time'
 import type { Slot } from '../api/types'
 import { renderWithClient } from '../test/render'
@@ -8,7 +8,7 @@ import { BookingPage } from './BookingPage'
 
 vi.mock('../api/mockApi', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../api/mockApi')>()
-  return { ...actual, getSlots: vi.fn(actual.getSlots) }
+  return { ...actual, getSlots: vi.fn(actual.getSlots), createBooking: vi.fn(actual.createBooking) }
 })
 
 const realGetSlots = (await vi.importActual<typeof import('../api/mockApi')>('../api/mockApi')).getSlots
@@ -22,18 +22,29 @@ async function openSlotWithTenLeft() {
   return user
 }
 
-async function fillForm(user: ReturnType<typeof userEvent.setup>, tickets: string) {
+async function typeDetails(user: ReturnType<typeof userEvent.setup>, tickets: string) {
   await user.type(screen.getByLabelText('Name'), 'Anu')
   await user.type(screen.getByLabelText('Phone'), '9876543210')
   await user.clear(screen.getByLabelText('Tickets'))
   await user.type(screen.getByLabelText('Tickets'), tickets)
+}
+
+async function fillForm(user: ReturnType<typeof userEvent.setup>, tickets: string) {
+  await typeDetails(user, tickets)
   await user.click(screen.getByRole('button', { name: 'Book' }))
+}
+
+function expectFormValues() {
+  expect(screen.getByLabelText('Name')).toHaveValue('Anu')
+  expect(screen.getByLabelText('Phone')).toHaveValue('9876543210')
+  expect(screen.getByLabelText('Tickets')).toHaveValue(3)
 }
 
 beforeEach(() => {
   resetApi()
   vi.mocked(getSlots).mockImplementation(realGetSlots)
-  configureApi({ failureRate: 0, minDelay: 0, maxDelay: 0 })
+  vi.mocked(createBooking).mockClear()
+  configureApi({ failureRate: 0, responseLossRate: 0, minDelay: 0, maxDelay: 0 })
 })
 
 describe('BookingPage', () => {
@@ -42,6 +53,54 @@ describe('BookingPage', () => {
     await fillForm(user, '3')
     expect(await screen.findByText(/Booked 3 tickets/)).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: /7 of 50 left/ })).toBeInTheDocument()
+  })
+
+  it('creates exactly one booking when Book is double-clicked', async () => {
+    const user = await openSlotWithTenLeft()
+    await typeDetails(user, '3')
+    configureApi({ minDelay: 50, maxDelay: 50 })
+    const book = screen.getByRole('button', { name: 'Book' })
+    fireEvent.click(book)
+    fireEvent.click(book)
+    await user.dblClick(book)
+    expect(await screen.findByText(/Booked 3 tickets/)).toBeInTheDocument()
+    expect(createBooking).toHaveBeenCalledTimes(1)
+    expect(await getBookings('9876543210')).toHaveLength(1)
+  })
+
+  it('disables Book while the booking is pending', async () => {
+    const user = await openSlotWithTenLeft()
+    configureApi({ minDelay: 50, maxDelay: 50 })
+    await fillForm(user, '3')
+    expect(screen.getByRole('button', { name: 'Booking…' })).toBeDisabled()
+    expect(await screen.findByText(/Booked 3 tickets/)).toBeInTheDocument()
+  })
+
+  it('keeps the typed values after a failed booking and a retry succeeds', async () => {
+    const user = await openSlotWithTenLeft()
+    configureApi({ failureRate: 1 })
+    await fillForm(user, '3')
+    expect(await screen.findByText('Network error. Please try again.')).toBeInTheDocument()
+    expectFormValues()
+    configureApi({ failureRate: 0 })
+    await user.click(screen.getByRole('button', { name: 'Book' }))
+    expect(await screen.findByText(/Booked 3 tickets/)).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /7 of 50 left/ })).toBeInTheDocument()
+  })
+
+  it('does not book twice when retrying after the server applied the booking but the response was lost', async () => {
+    const user = await openSlotWithTenLeft()
+    configureApi({ responseLossRate: 1 })
+    await fillForm(user, '3')
+    expect(await screen.findByText('Network error. Please try again.')).toBeInTheDocument()
+    expectFormValues()
+    configureApi({ responseLossRate: 0 })
+    await user.click(screen.getByRole('button', { name: 'Book' }))
+    expect(await screen.findByText(/Booked 3 tickets/)).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /7 of 50 left/ })).toBeInTheDocument()
+    expect(await getBookings('9876543210')).toHaveLength(1)
+    const [first, retry] = vi.mocked(createBooking).mock.calls
+    expect(retry[1]).toEqual(first[1])
   })
 
   it('refreshes remaining tickets when the server rejects a booking', async () => {
