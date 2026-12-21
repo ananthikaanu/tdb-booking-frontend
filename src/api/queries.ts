@@ -13,7 +13,7 @@ export function useTemples() {
 export function useSlots(templeId: string, date: string) {
   return useQuery({
     queryKey: queryKeys.slots(templeId, date),
-    queryFn: () => getSlots(templeId, date),
+    queryFn: ({ signal }) => getSlots(templeId, date, signal),
     enabled: Boolean(templeId && date),
   })
 }

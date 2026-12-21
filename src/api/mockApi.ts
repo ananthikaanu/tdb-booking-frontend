@@ -68,11 +68,25 @@ export function resetApi(now: Date = new Date()): void {
 
 resetApi()
 
-function request<T>(handler: () => T): Promise<T> {
+function abortError(): DOMException {
+  return new DOMException('Request aborted.', 'AbortError')
+}
+
+function request<T>(handler: () => T, signal?: AbortSignal): Promise<T> {
   const { failureRate, minDelay, maxDelay } = config
   const delay = minDelay + Math.random() * (maxDelay - minDelay)
   return new Promise((resolve, reject) => {
-    setTimeout(() => {
+    if (signal?.aborted) {
+      reject(abortError())
+      return
+    }
+    const onAbort = () => {
+      clearTimeout(timer)
+      reject(abortError())
+    }
+    signal?.addEventListener('abort', onAbort, { once: true })
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
       if (Math.random() < failureRate) {
         reject(new ApiError('Network error. Please try again.'))
         return
@@ -90,8 +104,8 @@ export function getTemples(): Promise<Temple[]> {
   return request(() => TEMPLES)
 }
 
-export function getSlots(templeId: string, date: string): Promise<Slot[]> {
-  return request(() => slots.filter((slot) => slot.templeId === templeId && slot.date === date))
+export function getSlots(templeId: string, date: string, signal?: AbortSignal): Promise<Slot[]> {
+  return request(() => slots.filter((slot) => slot.templeId === templeId && slot.date === date), signal)
 }
 
 export function createBooking(input: BookingRequest): Promise<Booking> {

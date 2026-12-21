@@ -7,6 +7,9 @@ Darshan slot booking frontend for Travancore Devaswom Board temples.
 - Pick a temple and a date (next 7 days, IST) and see darshan slots with start time and remaining tickets
 - Full and already-started slots are shown but cannot be booked
 - Booking form with validation (name, 10-digit Indian mobile, tickets between 1 and remaining)
+- Shareable links: temple and date live in the URL (`/?temple=sabarimala&date=2026-12-26`), survive refresh and work with browser Back
+- Unknown temples and dates outside the 7-day window in a link are ignored
+- Switching selection cancels the previous slot request; a late response never replaces the current slots
 - Loading, empty and error states with retry
 - In-memory mock API (`src/api/mockApi.ts`) with 200–1500 ms latency and a configurable 20% failure rate
 
@@ -40,7 +43,7 @@ npm run build
 ## Pull requests
 
 - P1: [Slot list and booking form](https://github.com/ananthikaanu/tdb-booking-frontend/pull/6)
-- P2: _pending_
+- P2: [Shareable filters](https://github.com/ananthikaanu/tdb-booking-frontend/pull/7)
 - P3: _pending_
 - P4: _pending_
 - P5: _pending_

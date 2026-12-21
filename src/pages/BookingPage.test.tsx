@@ -1,9 +1,17 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { configureApi, createBooking, getSlots, resetApi } from '../api/mockApi'
-import { istDateOffset } from '../api/time'
+import { istDate, istDateOffset } from '../api/time'
+import type { Slot } from '../api/types'
 import { renderWithClient } from '../test/render'
 import { BookingPage } from './BookingPage'
+
+vi.mock('../api/mockApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../api/mockApi')>()
+  return { ...actual, getSlots: vi.fn(actual.getSlots) }
+})
+
+const realGetSlots = (await vi.importActual<typeof import('../api/mockApi')>('../api/mockApi')).getSlots
 
 async function openSlotWithTenLeft() {
   const user = userEvent.setup()
@@ -24,6 +32,7 @@ async function fillForm(user: ReturnType<typeof userEvent.setup>, tickets: strin
 
 beforeEach(() => {
   resetApi()
+  vi.mocked(getSlots).mockImplementation(realGetSlots)
   configureApi({ failureRate: 0, minDelay: 0, maxDelay: 0 })
 })
 
@@ -77,5 +86,74 @@ describe('BookingPage', () => {
     await user.selectOptions(await screen.findByLabelText('Temple'), 'sabarimala')
     expect(screen.getByText('Loading slots…')).toBeInTheDocument()
     expect(await screen.findAllByRole('button', { name: /left/ })).not.toHaveLength(0)
+  })
+
+  it('opens a shared link with the same temple, date and its slots', async () => {
+    const date = istDateOffset(2)
+    renderWithClient(<BookingPage />, { route: `/?temple=guruvayur&date=${date}` })
+    expect(await screen.findByLabelText('Temple')).toHaveValue('guruvayur')
+    expect(screen.getByLabelText('Date')).toHaveValue(date)
+    expect(await screen.findByRole('button', { name: /10 of 50 left/ })).toBeInTheDocument()
+    expect(getSlots).toHaveBeenCalledWith('guruvayur', date, expect.any(AbortSignal))
+  })
+
+  it('ignores an unknown temple and an out-of-range date in the link', async () => {
+    renderWithClient(<BookingPage />, { route: `/?temple=unknown&date=${istDateOffset(30)}` })
+    expect(await screen.findByLabelText('Temple')).toHaveValue('')
+    expect(screen.getByLabelText('Date')).toHaveValue(istDate())
+    expect(screen.getByText('Select a temple to see darshan slots.')).toBeInTheDocument()
+  })
+
+  it('does not let a slow response for an earlier selection overwrite the current one', async () => {
+    const date = istDateOffset(1)
+    const pending = new Map<string, (slots: Slot[]) => void>()
+    const signals = new Map<string, AbortSignal>()
+    vi.mocked(getSlots).mockImplementation((templeId, _date, signal) => {
+      signals.set(templeId, signal!)
+      return new Promise((resolve) => pending.set(templeId, resolve))
+    })
+    const slot = (templeId: string, remaining: number): Slot => ({
+      id: `${templeId}-slot`,
+      templeId,
+      date,
+      startTime: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+      capacity: 50,
+      remaining,
+    })
+    const user = userEvent.setup()
+    renderWithClient(<BookingPage />, { route: `/?temple=sabarimala&date=${date}` })
+    await waitFor(() => expect(pending.has('sabarimala')).toBe(true))
+    await user.selectOptions(screen.getByLabelText('Temple'), 'guruvayur')
+    await waitFor(() => expect(pending.has('guruvayur')).toBe(true))
+
+    act(() => pending.get('guruvayur')!([slot('guruvayur', 44)]))
+    expect(await screen.findByRole('button', { name: /44 of 50 left/ })).toBeInTheDocument()
+    act(() => pending.get('sabarimala')!([slot('sabarimala', 33)]))
+
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+    expect(screen.getByRole('button', { name: /44 of 50 left/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /33 of 50 left/ })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Temple')).toHaveValue('guruvayur')
+    expect(signals.get('sabarimala')!.aborted).toBe(true)
+  })
+
+  it('returns to the previous selection on browser back', async () => {
+    const user = userEvent.setup()
+    const { router } = renderWithClient(<BookingPage />)
+    await user.selectOptions(await screen.findByLabelText('Temple'), 'sabarimala')
+    await user.selectOptions(screen.getByLabelText('Temple'), 'guruvayur')
+    expect(router.state.location.search).toContain('temple=guruvayur')
+
+    await act(() => router.navigate(-1))
+    expect(screen.getByLabelText('Temple')).toHaveValue('sabarimala')
+    expect(router.state.location.search).toContain('temple=sabarimala')
+  })
+
+  it('does not push a history entry when the date input is cleared', async () => {
+    const date = istDateOffset(1)
+    const { router } = renderWithClient(<BookingPage />, { route: `/?temple=sabarimala&date=${date}` })
+    fireEvent.change(await screen.findByLabelText('Date'), { target: { value: '' } })
+    expect(router.state.historyAction).toBe('POP')
+    expect(router.state.location.search).toBe(`?temple=sabarimala&date=${date}`)
   })
 })
