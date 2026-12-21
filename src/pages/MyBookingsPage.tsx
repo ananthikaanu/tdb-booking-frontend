@@ -30,17 +30,25 @@ export function MyBookingsPage() {
     <section className="grid gap-4">
       <h2 className="text-xl font-semibold">My bookings</h2>
       <form onSubmit={handleSubmit(showBookings)} noValidate className="flex flex-wrap items-end gap-3">
-        <label className="grid gap-1">
-          <span className="font-medium">Mobile number</span>
+        <div className="grid gap-1">
+          <label htmlFor="lookup-phone" className="font-medium">
+            Mobile number
+          </label>
           <input
             {...register('phone')}
+            id="lookup-phone"
             type="tel"
             inputMode="numeric"
             aria-invalid={Boolean(errors.phone)}
+            aria-describedby={errors.phone ? 'lookup-phone-error' : undefined}
             className="rounded border border-gray-300 p-2"
           />
-          {errors.phone && <span className="text-sm text-red-700">{errors.phone.message}</span>}
-        </label>
+          {errors.phone && (
+            <span id="lookup-phone-error" className="text-sm text-red-700">
+              {errors.phone.message}
+            </span>
+          )}
+        </div>
         <button type="submit" className="rounded bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800">
           Show bookings
         </button>
