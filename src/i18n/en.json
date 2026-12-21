@@ -1,0 +1,62 @@
+{
+  "app": {
+    "title": "TDB Darshan Booking"
+  },
+  "language": {
+    "label": "Language"
+  },
+  "common": {
+    "retry": "Retry"
+  },
+  "picker": {
+    "loadingTemples": "Loading temples…",
+    "templesError": "Could not load temples.",
+    "temple": "Temple",
+    "selectTemple": "Select a temple",
+    "date": "Date"
+  },
+  "slots": {
+    "loading": "Loading slots…",
+    "error": "Could not load slots.",
+    "empty": "No slots available for this date.",
+    "selectTemple": "Select a temple to see darshan slots.",
+    "heading": "Darshan slots for {{date}}",
+    "time": "{{time}} IST",
+    "remaining": "{{remaining}} of {{capacity}} left",
+    "full": "Full",
+    "started": "Started"
+  },
+  "booking": {
+    "heading": "Book the {{time}} IST slot",
+    "name": "Name",
+    "phone": "Phone",
+    "tickets": "Tickets",
+    "submit": "Book",
+    "submitting": "Booking…",
+    "success_one": "Booked {{count}} ticket. Booking ID: {{id}}",
+    "success_other": "Booked {{count}} tickets. Booking ID: {{id}}"
+  },
+  "validation": {
+    "nameRequired": "Name is required",
+    "phoneInvalid": "Enter a 10-digit Indian mobile number",
+    "ticketsRequired": "Enter the number of tickets",
+    "ticketsWhole": "Tickets must be a whole number",
+    "ticketsMin": "Book at least 1 ticket",
+    "ticketsMax": "Only {{remaining}} tickets left in this slot"
+  },
+  "errors": {
+    "network": "Network error. Please try again.",
+    "slotNotFound": "Slot not found.",
+    "nameRequired": "Name is required.",
+    "phoneInvalid": "Enter a valid 10-digit mobile number.",
+    "ticketsMin": "Book at least 1 ticket.",
+    "slotStarted": "This slot has already started.",
+    "slotFull": "This slot is full.",
+    "ticketsLeft": "Only {{remaining}} tickets left in this slot.",
+    "keyReused": "This booking key was already used for a different booking.",
+    "bookingNotFound": "Booking not found.",
+    "alreadyCancelled": "Booking is already cancelled.",
+    "cancelStarted": "This slot has already started and cannot be cancelled.",
+    "unknown": "Something went wrong. Please try again."
+  }
+}
