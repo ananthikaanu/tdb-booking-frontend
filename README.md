@@ -52,5 +52,5 @@ npm run build
 - P1: [Slot list and booking form](https://github.com/ananthikaanu/tdb-booking-frontend/pull/6)
 - P2: [Shareable filters](https://github.com/ananthikaanu/tdb-booking-frontend/pull/7)
 - P3: [Safe submit](https://github.com/ananthikaanu/tdb-booking-frontend/pull/8)
-- P4: _pending_
+- P4: [My bookings and cancellation](https://github.com/ananthikaanu/tdb-booking-frontend/pull/9)
 - P5: _pending_

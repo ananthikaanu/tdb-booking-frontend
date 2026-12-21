@@ -104,6 +104,17 @@ describe('MyBookingsPage', () => {
     expect(within(card).getByRole('button', { name: 'Cancel booking' })).toBeEnabled()
   })
 
+  it('clears a failed cancel error when another number is looked up', async () => {
+    vi.mocked(cancelBooking).mockRejectedValue(new ApiError('Network error. Please try again.'))
+    const user = await showBookings([booking({})])
+    await cancelFirst(user)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    await user.clear(screen.getByLabelText('Mobile number'))
+    await user.type(screen.getByLabelText('Mobile number'), '9123456789')
+    await user.click(screen.getByRole('button', { name: 'Show bookings' }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('has no cancel action for a started slot and says why', async () => {
     await showBookings([booking({ startTime: new Date(Date.now() - hour).toISOString() })])
     const card = await screen.findByRole('listitem', { name: 'Guruvayur' })

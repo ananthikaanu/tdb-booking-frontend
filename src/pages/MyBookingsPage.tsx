@@ -21,10 +21,15 @@ export function MyBookingsPage() {
     formState: { errors },
   } = useForm({ resolver: zodResolver(phoneSchema), defaultValues: { phone: '' } })
 
+  const showBookings = (values: z.output<typeof phoneSchema>) => {
+    cancel.reset()
+    setPhone(values.phone)
+  }
+
   return (
     <section className="grid gap-4">
       <h2 className="text-xl font-semibold">My bookings</h2>
-      <form onSubmit={handleSubmit((values) => setPhone(values.phone))} noValidate className="flex flex-wrap items-end gap-3">
+      <form onSubmit={handleSubmit(showBookings)} noValidate className="flex flex-wrap items-end gap-3">
         <label className="grid gap-1">
           <span className="font-medium">Mobile number</span>
           <input
