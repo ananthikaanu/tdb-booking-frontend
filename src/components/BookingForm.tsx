@@ -124,9 +124,7 @@ export function BookingForm({ slot, onBooked }: Props) {
         />
         {fieldError('tickets', errors.tickets)}
       </div>
-      <p role="alert" className="text-red-700 empty:hidden">
-        {booking.isError ? translateError(t, booking.error) : ''}
-      </p>
+      <div role="alert">{booking.isError && <p className="text-red-700">{translateError(t, booking.error)}</p>}</div>
       <button
         type="submit"
         disabled={isSubmitting || booking.isPending}

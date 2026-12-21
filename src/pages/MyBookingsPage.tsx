@@ -59,12 +59,12 @@ export function MyBookingsPage() {
           {t('myBookings.show')}
         </button>
       </form>
-      <p role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-red-800 empty:hidden">
-        {cancel.isError ? t('myBookings.cancelError', { reason: translateError(t, cancel.error) }) : ''}
-      </p>
-      <p role="status" className="rounded border border-green-300 bg-green-50 p-3 text-green-800 empty:hidden">
-        {cancel.isSuccess ? t('myBookings.cancelled') : ''}
-      </p>
+      <div role="alert">
+        {cancel.isError && <p className="rounded border border-red-300 bg-red-50 p-3 text-red-800">{t('myBookings.cancelError', { reason: translateError(t, cancel.error) })}</p>}
+      </div>
+      <div role="status">
+        {cancel.isSuccess && <p className="rounded border border-green-300 bg-green-50 p-3 text-green-800">{t('myBookings.cancelled')}</p>}
+      </div>
       {bookings.isLoading && <p>{t('myBookings.loading')}</p>}
       {bookings.isError && <ErrorState message={t('myBookings.error')} onRetry={() => bookings.refetch()} />}
       {bookings.data?.length === 0 && <p>{t('myBookings.empty')}</p>}
