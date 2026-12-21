@@ -4,7 +4,7 @@ import { addDays, format } from 'date-fns'
 export const IST = 'Asia/Kolkata'
 
 export function istDate(date: Date | string = new Date()): string {
-  return format(new TZDate(date, IST), 'yyyy-MM-dd')
+  return format(new TZDate(new Date(date), IST), 'yyyy-MM-dd')
 }
 
 export function istDateOffset(days: number, from: Date = new Date()): string {
