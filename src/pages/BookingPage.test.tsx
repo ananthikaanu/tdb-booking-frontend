@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { configureApi, resetApi } from '../api/mockApi'
+import { configureApi, createBooking, getSlots, resetApi } from '../api/mockApi'
 import { istDateOffset } from '../api/time'
 import { renderWithClient } from '../test/render'
 import { BookingPage } from './BookingPage'
@@ -33,6 +33,15 @@ describe('BookingPage', () => {
     await fillForm(user, '3')
     expect(await screen.findByText(/Booked 3 tickets/)).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: /7 of 50 left/ })).toBeInTheDocument()
+  })
+
+  it('refreshes remaining tickets when the server rejects a booking', async () => {
+    const user = await openSlotWithTenLeft()
+    const slot = (await getSlots('guruvayur', istDateOffset(1))).find((item) => item.remaining === 10)!
+    await createBooking({ slotId: slot.id, name: 'Other', phone: '9123456780', tickets: 8 })
+    await fillForm(user, '3')
+    expect(await screen.findByText('Only 2 tickets left in this slot.')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /2 of 50 left/ })).toBeInTheDocument()
   })
 
   it('does not allow more tickets than remain in the slot', async () => {

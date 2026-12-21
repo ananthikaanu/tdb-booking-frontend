@@ -22,6 +22,6 @@ export function useCreateBooking() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: createBooking,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['slots'] }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['slots'] }),
   })
 }
