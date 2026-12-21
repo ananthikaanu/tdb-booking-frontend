@@ -63,4 +63,12 @@ describe('mockApi', () => {
     configureApi({ failureRate: 1 })
     await expect(getTemples()).rejects.toThrow('Network error')
   })
+
+  it('rejects getSlots with an AbortError when its signal is aborted', async () => {
+    configureApi({ minDelay: 1000, maxDelay: 1000 })
+    const controller = new AbortController()
+    const pending = getSlots('sabarimala', istDate(), controller.signal)
+    controller.abort()
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+  })
 })
