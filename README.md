@@ -43,7 +43,7 @@ npm run build
 ## Pull requests
 
 - P1: [Slot list and booking form](https://github.com/ananthikaanu/tdb-booking-frontend/pull/6)
-- P2: _pending_
+- P2: [Shareable filters](https://github.com/ananthikaanu/tdb-booking-frontend/pull/7)
 - P3: _pending_
 - P4: _pending_
 - P5: _pending_
